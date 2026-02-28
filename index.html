@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code スキル スコープガイド</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232733;
+    --border: #2e3345;
+    --accent: #c084fc;
+    --accent2: #818cf8;
+    --accent3: #34d399;
+    --accent4: #fb923c;
+    --text: #e2e8f0;
+    --text-dim: #94a3b8;
+    --danger: #f87171;
+    --success: #4ade80;
+    --info: #60a5fa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    padding: 2rem;
+  }
+
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+  }
+
+  h2 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 2.5rem 0 1rem;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  h2 .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 0.85rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--text);
+  }
+
+  p {
+    margin-bottom: 1rem;
+    color: var(--text-dim);
+  }
+
+  /* Verdict badge */
+  .verdict {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  .verdict.correct {
+    background: rgba(74, 222, 128, 0.12);
+    color: var(--success);
+    border: 1px solid rgba(74, 222, 128, 0.25);
+  }
+  .verdict.partial {
+    background: rgba(251, 146, 60, 0.12);
+    color: var(--accent4);
+    border: 1px solid rgba(251, 146, 60, 0.25);
+  }
+  .verdict.incorrect {
+    background: rgba(248, 113, 113, 0.12);
+    color: var(--danger);
+    border: 1px solid rgba(248, 113, 113, 0.25);
+  }
+
+  /* Scope comparison table */
+  .scope-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5rem 0;
+    font-size: 0.9rem;
+  }
+
+  .scope-table th {
+    background: var(--surface2);
+    color: var(--text);
+    font-weight: 600;
+    padding: 0.75rem 1rem;
+    text-align: left;
+    border-bottom: 2px solid var(--accent);
+  }
+
+  .scope-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .scope-table tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  .scope-table .path {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    color: var(--accent3);
+    word-break: break-all;
+  }
+
+  .scope-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-weight: 600;
+  }
+  .scope-label .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .scope-label .dot.global { background: var(--accent); }
+  .scope-label .dot.project { background: var(--accent2); }
+  .scope-label .dot.legacy { background: var(--text-dim); }
+
+  /* Code blocks */
+  .code-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem;
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+    overflow-x: auto;
+    margin: 1rem 0 1.5rem;
+    position: relative;
+  }
+
+  .code-block .label {
+    position: absolute;
+    top: 0;
+    right: 0;
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 0 8px 0 6px;
+    border-left: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-block .comment { color: #6b7280; }
+  .code-block .dir { color: var(--accent2); }
+  .code-block .file { color: var(--text); }
+  .code-block .highlight { color: var(--accent3); }
+  .code-block .arrow { color: var(--accent4); }
+  .code-block .dim { color: #4b5563; }
+
+  /* Info/Warning/Tip cards */
+  .card {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1rem 0;
+    font-size: 0.9rem;
+    border-left: 3px solid;
+  }
+
+  .card.info {
+    background: rgba(96, 165, 250, 0.08);
+    border-color: var(--info);
+  }
+  .card.info .card-title { color: var(--info); }
+
+  .card.warn {
+    background: rgba(251, 146, 60, 0.08);
+    border-color: var(--accent4);
+  }
+  .card.warn .card-title { color: var(--accent4); }
+
+  .card.tip {
+    background: rgba(52, 211, 153, 0.08);
+    border-color: var(--accent3);
+  }
+  .card.tip .card-title { color: var(--accent3); }
+
+  .card.danger {
+    background: rgba(248, 113, 113, 0.08);
+    border-color: var(--danger);
+  }
+  .card.danger .card-title { color: var(--danger); }
+
+  .card-title {
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 0.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .card p {
+    margin: 0;
+    color: var(--text-dim);
+  }
+
+  /* SKILL.md format */
+  .yaml-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 1rem 0 1.5rem;
+  }
+  .yaml-block .yaml-header {
+    background: var(--surface2);
+    padding: 0.5rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+  }
+  .yaml-block pre {
+    padding: 1rem 1.25rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.82rem;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+  .yaml-block .key { color: var(--accent); }
+  .yaml-block .val { color: var(--accent3); }
+  .yaml-block .comment { color: #6b7280; }
+  .yaml-block .sep { color: var(--text-dim); }
+  .yaml-block .content { color: var(--text-dim); }
+
+  /* Comparison: before/after */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1rem 0 1.5rem;
+  }
+  @media (max-width: 700px) {
+    .compare { grid-template-columns: 1fr; }
+  }
+
+  .compare-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .compare-panel .panel-header {
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-panel.before .panel-header {
+    background: rgba(248, 113, 113, 0.1);
+    color: var(--danger);
+  }
+  .compare-panel.after .panel-header {
+    background: rgba(74, 222, 128, 0.1);
+    color: var(--success);
+  }
+  .compare-panel pre {
+    padding: 0.75rem 1rem;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.78rem;
+    line-height: 1.7;
+  }
+
+  /* Steps */
+  .steps {
+    list-style: none;
+    margin: 1rem 0;
+    counter-reset: step;
+  }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0.75rem 0 0.75rem 3rem;
+    border-left: 2px solid var(--border);
+    margin-left: 0.75rem;
+  }
+  .steps li:last-child { border-left-color: transparent; }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: -0.85rem;
+    top: 0.65rem;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .steps li .step-title {
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 0.25rem;
+  }
+  .steps li .step-cmd {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.8rem;
+    color: var(--accent3);
+    background: var(--surface);
+    padding: 0.3rem 0.6rem;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 0.3rem;
+  }
+  .steps li .step-note {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+
+  /* Priority table */
+  .priority-list {
+    list-style: none;
+    margin: 1rem 0;
+  }
+  .priority-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .priority-list .rank {
+    font-family: monospace;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    width: 20px;
+    text-align: right;
+  }
+  .priority-list .pri-label {
+    font-weight: 600;
+  }
+  .priority-list .pri-desc {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+  }
+
+  /* Frontmatter field list */
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    margin: 1rem 0;
+  }
+  @media (max-width: 700px) {
+    .field-grid { grid-template-columns: 1fr; }
+  }
+  .field-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+  }
+  .field-item .fname {
+    font-family: 'SF Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .field-item .freq {
+    font-size: 0.7rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 3px;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+  }
+  .field-item .freq.required {
+    background: rgba(248, 113, 113, 0.15);
+    color: var(--danger);
+  }
+  .field-item .freq.optional {
+    background: rgba(148, 163, 184, 0.15);
+    color: var(--text-dim);
+  }
+  .field-item .fdesc {
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    margin-top: 0.25rem;
+  }
+
+  /* Footer */
+  .footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .inline-code {
+    font-family: 'SF Mono', monospace;
+    font-size: 0.82em;
+    background: var(--surface2);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    color: var(--accent3);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <h1>Claude Code スキル スコープガイド</h1>
+  <p class="subtitle">スキルの配置場所によるスコープの違いと、全プロジェクト共通化の方法</p>
+
+  <!-- ========== Section 1: 検証結果 ========== -->
+  <h2><span class="num">1</span> 元の情報は正しい？</h2>
+
+  <div class="verdict correct">&#10003; 概ね正しい</div>
+  <p>3つのスコープ（Personal / Project / 旧Commands）の説明は公式ドキュメントと一致しています。ただし、いくつか補足と注意点があります。</p>
+
+  <div class="card info">
+    <div class="card-title">&#9432; 補足：skills ディレクトリの構造</div>
+    <p>元の説明にある通り、Personal スキルは <span class="inline-code">~/.claude/skills/&lt;name&gt;/SKILL.md</span> に配置します。<strong>ファイル名は必ず SKILL.md</strong>（大文字）である必要があります。</p>
+  </div>
+
+  <div class="card warn">
+    <div class="card-title">&#9888; 注意：現状の kn.md の配置</div>
+    <p>現在 <span class="inline-code">~/.claude/skills/kn.md</span> に直接ファイルが置かれていますが、正しくは <span class="inline-code">~/.claude/skills/kn/SKILL.md</span> というディレクトリ＋SKILL.md の構成が必要です。現在の配置では認識されない可能性があります。</p>
+  </div>
+
+  <!-- ========== Section 2: 3つのスコープ ========== -->
+  <h2><span class="num">2</span> スキルの3つのスコープ</h2>
+
+  <table class="scope-table">
+    <thead>
+      <tr>
+        <th>レベル</th>
+        <th>配置場所</th>
+        <th>スコープ</th>
+        <th>用途</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <span class="scope-label"><span class="dot global"></span> Personal</span>
+        </td>
+        <td class="path">~/.claude/skills/&lt;name&gt;/SKILL.md</td>
+        <td>全プロジェクト共通</td>
+        <td>個人のワークフロー、汎用スキル</td>
+      </tr>
+      <tr>
+        <td>
+          <span class="scope-label"><span class="dot project"></span> Project</span>
+        </td>
+        <td class="path">&lt;project&gt;/.claude/skills/&lt;name&gt;/SKILL.md</td>
+        <td>そのプロジェクトのみ</td>
+        <td>チーム共有、プロジェクト固有の操作</td>
+      </tr>
+      <tr>
+        <td>
+          <span class="scope-label"><span class="dot legacy"></span> 旧 Commands</span>
+        </td>
+        <td class="path">~/.claude/commands/&lt;name&gt;.md</td>
+        <td>配置場所による</td>
+        <td>レガシー形式（動作するが skills 推奨）</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="card tip">
+    <div class="card-title">&#10024; 優先順位</div>
+    <p>同じ名前のスキルが複数スコープに存在する場合、以下の優先順で適用されます。</p>
+  </div>
+
+  <ul class="priority-list">
+    <li><span class="rank">1.</span> <span class="pri-label">Enterprise</span> <span class="pri-desc">— 組織管理者が設定（通常は使わない）</span></li>
+    <li><span class="rank">2.</span> <span class="pri-label">Personal</span> <span class="pri-desc">— ~/.claude/skills/ 個人の全体設定</span></li>
+    <li><span class="rank">3.</span> <span class="pri-label">Project</span> <span class="pri-desc">— .claude/skills/ プロジェクト固有</span></li>
+    <li><span class="rank">4.</span> <span class="pri-label">Plugin</span> <span class="pri-desc">— プラグイン提供のスキル</span></li>
+  </ul>
+
+  <!-- ========== Section 3: 正しいディレクトリ構造 ========== -->
+  <h2><span class="num">3</span> 正しいディレクトリ構造</h2>
+
+  <div class="compare">
+    <div class="compare-panel before">
+      <div class="panel-header">&#10007; 現在の構成（問題あり）</div>
+<pre>~/.claude/
+├── commands/
+│   └── kn.md          <span style="color:#f87171">← 旧形式</span>
+├── skills/
+│   └── kn.md          <span style="color:#f87171">← 直置き NG</span>
+└── settings.json</pre>
+    </div>
+    <div class="compare-panel after">
+      <div class="panel-header">&#10003; 推奨構成</div>
+<pre>~/.claude/
+├── skills/
+│   ├── kn/
+│   │   └── SKILL.md   <span style="color:#4ade80">← 正しい形式</span>
+│   ├── tldv/
+│   │   └── SKILL.md   <span style="color:#4ade80">← 全プロジェクト共通</span>
+│   ├── ch/
+│   │   └── SKILL.md   <span style="color:#4ade80">← 全プロジェクト共通</span>
+│   └── digiman-db/
+│       └── SKILL.md   <span style="color:#4ade80">← 全プロジェクト共通</span>
+└── settings.json</pre>
+    </div>
+  </div>
+
+  <div class="card danger">
+    <div class="card-title">&#9888; 重要な間違いポイント</div>
+    <p><span class="inline-code">~/.claude/skills/kn.md</span> のように直接 .md を置いても認識されません。必ず <span class="inline-code">~/.claude/skills/kn/SKILL.md</span> のようにサブディレクトリ内に <strong>SKILL.md</strong> という名前で配置してください。</p>
+  </div>
+
+  <!-- ========== Section 4: SKILL.md のフォーマット ========== -->
+  <h2><span class="num">4</span> SKILL.md のフォーマット</h2>
+
+  <div class="yaml-block">
+    <div class="yaml-header">SKILL.md テンプレート</div>
+<pre><span class="sep">---</span>
+<span class="key">name</span>: <span class="val">skill-name</span>
+<span class="key">description</span>: <span class="val">このスキルの説明。Claudeが自動判断に使う</span>
+<span class="key">argument-hint</span>: <span class="val">[url] [title]</span>           <span class="comment"># オプション</span>
+<span class="sep">---</span>
+
+<span class="content"># スキルの手順
+
+ここにMarkdownで手順・指示を記述します。
+
+## ステップ1
+...
+
+## ステップ2
+...</span></pre>
+  </div>
+
+  <h3>Frontmatter フィールド一覧</h3>
+
+  <div class="field-grid">
+    <div class="field-item">
+      <div><span class="fname">name</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">スキル名。省略するとディレクトリ名が使われる</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">description</span><span class="freq required">推奨</span></div>
+      <div class="fdesc">Claudeが自動呼び出し判断に使う説明文</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">argument-hint</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">補完時に表示される引数ヒント</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">disable-model-invocation</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">true にするとユーザーの手動呼び出しのみ</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">user-invocable</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">false にするとClaudeのみが呼び出せる</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">allowed-tools</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">許可なしで使えるツール指定</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">context</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">fork でサブエージェント実行</div>
+    </div>
+    <div class="field-item">
+      <div><span class="fname">agent</span><span class="freq optional">任意</span></div>
+      <div class="fdesc">使用するサブエージェントの種類</div>
+    </div>
+  </div>
+
+  <div class="card info">
+    <div class="card-title">&#9432; 旧 Commands 形式との違い</div>
+    <p>旧形式 <span class="inline-code">~/.claude/commands/name.md</span> も動作しますが、Skills 形式では frontmatter による自動呼び出し制御、サブディレクトリでの補助ファイル管理、サブエージェント実行など追加機能が使えます。同名がある場合 Skills が優先されます。</p>
+  </div>
+
+  <!-- ========== Section 5: 移行手順 ========== -->
+  <h2><span class="num">5</span> 移行手順</h2>
+
+  <ol class="steps">
+    <li>
+      <div class="step-title">skills ディレクトリを作成</div>
+      <div class="step-cmd">mkdir -p ~/.claude/skills/{kn,tldv,ch,digiman-db}</div>
+    </li>
+    <li>
+      <div class="step-title">既存の kn.md を移動</div>
+      <div class="step-cmd">mv ~/.claude/commands/kn.md ~/.claude/skills/kn/SKILL.md</div>
+      <div class="step-note">SKILL.md にリネームしつつ移動。frontmatter（name, description）を先頭に追加する。</div>
+    </li>
+    <li>
+      <div class="step-title">skills 直下の kn.md を削除</div>
+      <div class="step-cmd">rm ~/.claude/skills/kn.md</div>
+      <div class="step-note">直置きファイルは認識されないため削除。</div>
+    </li>
+    <li>
+      <div class="step-title">各スキルの SKILL.md を作成</div>
+      <div class="step-note">tldv, ch, digiman-db など全プロジェクトで使いたいスキルの SKILL.md を各ディレクトリに配置する。</div>
+    </li>
+    <li>
+      <div class="step-title">動作確認</div>
+      <div class="step-note">任意のディレクトリで Claude Code を起動し、<span class="inline-code">/kn</span> 等が表示されることを確認する。</div>
+    </li>
+  </ol>
+
+  <!-- ========== Section 6: まとめ ========== -->
+  <h2><span class="num">6</span> まとめ</h2>
+
+  <div class="card tip">
+    <div class="card-title">&#10003; 元の情報の検証結果</div>
+    <p>3つのスコープの説明は<strong>正しい</strong>。ただし以下を注意：</p>
+  </div>
+
+  <table class="scope-table" style="margin-top: 1rem;">
+    <thead>
+      <tr>
+        <th>項目</th>
+        <th>元の説明</th>
+        <th>検証結果</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Personal スキルの配置場所</td>
+        <td class="path">~/.claude/skills/&lt;name&gt;/SKILL.md</td>
+        <td><span class="verdict correct" style="margin:0">&#10003; 正しい</span></td>
+      </tr>
+      <tr>
+        <td>Project スキルの配置場所</td>
+        <td class="path">&lt;project&gt;/.claude/skills/&lt;name&gt;/SKILL.md</td>
+        <td><span class="verdict correct" style="margin:0">&#10003; 正しい</span></td>
+      </tr>
+      <tr>
+        <td>旧 Commands 形式</td>
+        <td class="path">~/.claude/commands/&lt;name&gt;.md</td>
+        <td><span class="verdict correct" style="margin:0">&#10003; 正しい</span></td>
+      </tr>
+      <tr>
+        <td>SKILL.md のフォーマット</td>
+        <td>name, description の frontmatter</td>
+        <td><span class="verdict partial" style="margin:0">&#9888; 補足あり</span><br><span style="font-size:0.82rem;color:var(--text-dim)">name は任意（ディレクトリ名がデフォルト）。他にも多数のオプションフィールドあり</span></td>
+      </tr>
+      <tr>
+        <td>現状の構成</td>
+        <td>skills/ が空</td>
+        <td><span class="verdict partial" style="margin:0">&#9888; 要修正</span><br><span style="font-size:0.82rem;color:var(--text-dim)">kn.md が直置きされている。SKILL.md 形式に変更が必要</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer">
+    Claude Code Skills Scope Guide &mdash; 2026-02-28 作成
+  </div>
+
+</div>
+</body>
+</html>
